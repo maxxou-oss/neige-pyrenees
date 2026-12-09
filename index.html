@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neige Pyrénées</title>
+<meta name="description" content="Point neige du jour et carte d'enneigement des Pyrénées">
+<meta name="theme-color" content="#3b2a8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neige Pyr.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="banner" class="banner" hidden></div>
+
+<main id="view-home" class="view">
+  <header class="top">
+    <h1>Point neige du jour</h1>
+    <p class="sub" id="home-date">Chargement…</p>
+  </header>
+  <section id="reco" class="card reco"></section>
+  <h2 class="section-title">Classement du jour, toutes stations</h2>
+  <div id="cards-top" class="list"></div>
+  <details class="all-stations">
+    <summary>Voir la suite du classement <span id="nb-autres"></span></summary>
+    <div id="cards-all" class="list"></div>
+  </details>
+  <h2 class="section-title">Stations principales</h2>
+  <div id="cards-main" class="cards"></div>
+  <h2 class="section-title">Secondaires</h2>
+  <div id="cards-sec" class="cards"></div>
+  <p class="foot" id="home-foot"></p>
+</main>
+
+<main id="view-map" class="view map-view" hidden>
+  <div id="map"></div>
+  <div class="map-top">
+    <button id="btn-layers" class="pill" aria-expanded="false">Calques ▾</button>
+    <div id="map-title" class="pill title"></div>
+  </div>
+  <div id="layers" class="layers" hidden>
+    <p class="layers-h">Couleur sur la carte (une à la fois)</p>
+    <label><input type="radio" name="lyr" value="neige" checked> Hauteur de neige au sol</label>
+    <label><input type="radio" name="lyr" value="f24"> Neige fraîche prévue 24 h</label>
+    <label><input type="radio" name="lyr" value="f72"> Neige fraîche prévue 72 h</label>
+    <label><input type="radio" name="lyr" value="f7"> Neige fraîche prévue 7 jours</label>
+    <label><input type="radio" name="lyr" value="iso"> Isotherme 0 °C</label>
+    <label><input type="radio" name="lyr" value="aucun"> Aucune</label>
+    <p class="layers-h">En plus</p>
+    <label><input type="checkbox" id="chk-sat"> Couverture neigeuse satellite <span id="sat-date" class="muted"></span></label>
+    <label class="disabled"><input type="checkbox" disabled> Risque d'avalanche par massif <span class="muted">(V2)</span></label>
+    <label><input type="checkbox" id="chk-st" checked> Stations</label>
+  </div>
+  <div class="map-bottom">
+    <div id="legend" class="legend"></div>
+    <div class="slider-row">
+      <input type="range" id="day" min="0" max="7" value="0" step="1" aria-label="Jour">
+      <output id="day-label">Aujourd'hui</output>
+    </div>
+    <p class="model-note">Neige calculée par le modèle Open-Meteo sur des cases d'environ 10 km, et non mesurée. <span id="grid-maj"></span></p>
+  </div>
+</main>
+
+<main id="view-station" class="view" hidden></main>
+
+<main id="view-avalanche" class="view" hidden>
+  <header class="top"><h1>Avalanche</h1></header>
+  <section class="card">
+    <h3>Bulletins d'estimation du risque (BERA)</h3>
+    <p>Arrive en V2 : le niveau de risque de 1 à 5 pour les massifs Aure-Louron et Haute-Bigorre, lu chaque jour dans les données ouvertes de Météo-France.</p>
+    <p>Le niveau du jour n'est pas encore dans l'app. En attendant, le bulletin officiel est sur le site de Météo-France.</p>
+    <a class="btn" href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noopener">Bulletins Météo-France ↗</a>
+  </section>
+</main>
+
+<main id="view-settings" class="view" hidden>
+  <header class="top"><h1>Réglages</h1></header>
+  <section class="card">
+    <label class="field">Station préférée
+      <select id="set-fav"></select>
+    </label>
+    <p class="muted">Elle s'affiche en premier sur l'accueil. La recommandation suit toujours ton ordre : Saint-Lary, puis Piau, puis le Tourmalet ou Cauterets.</p>
+    <label class="field">Apparence
+      <select id="set-theme">
+        <option value="auto">Automatique (suit l'iPhone)</option>
+        <option value="light">Clair (plein soleil)</option>
+        <option value="dark">Sombre</option>
+      </select>
+    </label>
+  </section>
+  <section class="card">
+    <h3>Comment est calculée la recommandation</h3>
+    <div id="rules"></div>
+  </section>
+  <section class="card">
+    <h3>Sources et mises à jour</h3>
+    <div id="sources"></div>
+  </section>
+  <section class="card">
+    <button id="btn-refresh" class="btn">Recharger les données</button>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Navigation">
+  <a href="#/" data-tab="home"><span class="ico">❄</span>Accueil</a>
+  <a href="#/carte" data-tab="map"><span class="ico">◭</span>Carte</a>
+  <a href="#/avalanche" data-tab="avalanche"><span class="ico">⚠</span>Avalanche</a>
+  <a href="#/reglages" data-tab="settings"><span class="ico">⚙</span>Réglages</a>
+</nav>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
