@@ -1,0 +1,36 @@
+name: Mise à jour des données neige
+
+on:
+  schedule:
+    # Heures en UTC (France = UTC+1 en hiver) : 6h, 10h, 14h, 19h heure de Paris
+    - cron: "5 5,9,13,18 * * *"
+  workflow_dispatch: {}   # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Récupérer les données
+        run: python scripts/update.py
+        # V2 : la clé Météo-France sera lue ici depuis les « Secrets » du dépôt, jamais écrite dans le code :
+        # env:
+        #   METEOFRANCE_API_KEY: ${{ secrets.METEOFRANCE_API_KEY }}
+      - name: Publier les fichiers JSON
+        run: |
+          git config user.name "neige-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/latest.json data/grid.json
+          git diff --cached --quiet || git commit -m "Données neige $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push
